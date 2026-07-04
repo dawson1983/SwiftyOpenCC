@@ -66,8 +66,26 @@ public class ChineseConverter {
     /// - Parameter options: The convert’s options.
     /// - Throws: Throws `ConversionError` if failed.
     public convenience init(options: Options) throws {
-        let loader = DictionaryLoader(bundle: .module)
+        let loader = DictionaryLoader(bundle: ChineseConverter.resourceBundle)
         try self.init(loader: loader, options: options)
+    }
+
+    /// Resolve the OpenCC resource bundle. Prefer the host app's
+    /// `Contents/Resources` (the ONLY place a code-signed macOS `.app` may keep
+    /// resources); fall back to SwiftPM's `Bundle.module` for `swift test` /
+    /// `swift run`. Upstream used `Bundle.module` unconditionally, which resolves
+    /// to the `.app` bundle ROOT — content there makes `codesign` reject the app
+    /// ("unsealed contents present in the bundle root"). Patched for VoxLens
+    /// (dawson1983 fork); the host app copies `SwiftyOpenCC_OpenCC.bundle` into
+    /// `Contents/Resources` and ensures it carries an `Info.plist`.
+    static var resourceBundle: Bundle {
+        let name = "SwiftyOpenCC_OpenCC.bundle"
+        for base in [Bundle.main.resourceURL, Bundle.main.bundleURL] {
+            if let base = base, let b = Bundle(url: base.appendingPathComponent(name)) {
+                return b
+            }
+        }
+        return .module
     }
     
     /// Return a converted string using the convert’s current option.
